@@ -1,0 +1,19 @@
+{
+    "amiga.baseDir": "/Users/robert/Developer/amiga",
+    // Amiga emulators and tools paths
+    "amiga.copperlineDir": "${config:amiga.baseDir}/emulators/Copperline.app/Contents/MacOS",
+    "amiga.fsUaeBin": "${config:amiga.baseDir}/emulators/FS-UAE.app/Contents/MacOS/fs-uae",
+    // Amiga firmware paths
+    "amiga.kickstartsDir": "${config:amiga.baseDir}/firmwares/kickstarts",
+    "amiga.bootstrapDir": "${config:amiga.baseDir}/firmwares/bootstrap",
+    "amiga.kickstart1.2": "${config:amiga.kickstartsDir}/kick33180.A500",
+    "amiga.kickstart1.3": "${config:amiga.kickstartsDir}/kick34005.A500",
+    // Amiga demo paths
+    "amiga-assembly.binDir": "${config:amiga.baseDir}/tools/bin",
+    "amiga-assembly.buildDir": "build",
+    "amiga.originalDir": "original",
+    "amiga.originalName": "TYO-Arvika-1988",
+    "amiga.refinedName": "TYO-Arvika-2026",
+    "amiga.originalPath": "${config:amiga.originalDir}/${config:amiga.originalName}",
+    "amiga.refinedPath": "${config:amiga-assembly.buildDir}/${config:amiga.refinedName}"
+}

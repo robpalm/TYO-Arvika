@@ -1,0 +1,38 @@
+; Source-row increments per displayed raster line; $FFFF terminates generation.
+line_step_table:
+	DC.L	$00080003,$00020002,$00020002,$00010002
+	DC.L	$00010001,$00010002,$00010001,$00010001
+	DC.L	$00010001,$00010001,$00010001,$00010001
+	DC.L	$00010001,$00010001,$00010001,$00010001
+	DC.L	$00010001,$00010001,$00010001,$00020001
+	DC.L	$00010001,$00020001,$00020002,$00020002
+	DC.L	$00030008
+	DC.W	$ffff
+; Background shading values, masked by the generator to preserve the effect.
+color_table:
+	DS.L	1
+	DC.L	$03330333,$04440444,$05550555,$06660666
+	DC.L	$07770777,$08880888,$09990999,$0aaa0aaa
+	DC.L	$0bbb0bbb,$0bbb0bbb,$0ccc0ccc,$0ccc0ccc
+	DC.L	$0ccc0ccc,$0bbb0bbb,$0bbb0bbb,$0aaa0aaa
+	DC.L	$09990999,$08880888,$07770777,$06660666
+	DC.L	$05550555,$04440444,$03330333
+	DS.L	1
+; BPLCON1 values: matching nibbles adjust fine scroll for both plane groups.
+horizontal_scroll_table:
+	DC.L	$00000022,$00440055,$00660066,$00770077
+	DC.L	$00880088,$00880099,$00990099,$00aa00aa
+	DC.L	$00aa00bb,$00bb00bb,$00bb00bb,$00bb00bb
+	DC.L	$00bb00bb,$00bb00bb,$00bb00bb,$00bb00bb
+	DC.L	$00bb00aa,$00aa00aa,$00990099,$00990088
+	DC.L	$00880088,$00770077,$00660066,$00550044
+	DC.L	$00220000
+; Frame-to-frame vertical movement; $EE flips direction, $FF wraps the table.
+movement_table:
+	DS.L	1
+	DC.L	$01010101,$01010101,$02020202,$02020203
+	DC.L	$03030303,$03040404,$04040505,$05050606
+	DC.L	$06070708,$0809ee00,$09080807,$07060606
+	DC.L	$05050505,$04040404,$04030303,$03030302
+	DC.L	$02020202,$02020101,$01010101,$01010000
+	DC.L	$0000ff00
