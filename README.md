@@ -30,7 +30,7 @@ The embedded replay identifies the SoundTracker V2.0c lineage associated with Ju
 
 The starting point was a 73,068-byte file named `TYO-Arvika.dms`. Despite the extension, it was not a Disk Masher System archive. It was an Amiga HUNK executable containing a SABB-packed program. The original assembly source was no longer available.
 
-The restoration was carried out with the original developer, using IRA, Python, vasm, VS Code and FS-UAE. The central goal was to preserve the original audiovisual experience, not to rewrite the demo using modern graphics algorithms.
+The restoration was carried out with the original developer, using IRA, Python, vasm, vlink, VS Code, FS-UAE and Copperline. The central goal was to preserve the original audiovisual experience, not to rewrite the demo using modern graphics algorithms.
 
 ### From executable to source
 
@@ -126,6 +126,10 @@ The original hardcoded addresses `$70000` and `$7A000` have been replaced by dyn
 ## Project layout
 
 ```text
+.vscode/              Shared build and launch configuration
+  settings.json       Project-specific names and directories
+  tasks.json          Generic build, clean and ADF tasks
+  launch.json         Generic emulator and debug profiles
 original/             Preserved original executable
 analysis/             Unpacked reference, IRA listing and configuration
 assets/               Extracted binary graphics, music and text
@@ -156,38 +160,139 @@ src/                  Modern, relocatable source
   variables.s         Runtime graphics and system state
   tail.s              Original scrolltext
 tools/               Historical restoration and asset tools
-build/               Generated executable (not source)
+build/               Generated object, executable and ADF files (not source)
 ```
 
 ## Building and running
 
 ### Requirements
 
-- vasm, Motorola syntax frontend (`vasmm68k_mot`)
-- FS-UAE and appropriate legally obtained Kickstart ROMs for emulator testing
-- VS Code (optional)
-- Python 3 and IRA for the historical restoration tools only
+- vasm (Motorola syntax frontend, `vasmm68k_mot`) and vlink, both available on `PATH`.
+- FS-UAE and/or Copperline for emulator testing.
+- Legally obtained Kickstart ROM images; Copperline's A1000 bootstrap workflow also needs a bootstrap ROM and Kickstart disk image.
+- VS Code (optional); the Amiga Assembly extension is recommended for editing and integrated debugging, but is not required for normal builds or runs.
+- Python 3 and IRA for the historical restoration tools only.
+
+On macOS, for example, add the directory containing your assembler and linker to `~/.zprofile` (adjust to your own installation):
+
+```sh
+export PATH="$HOME/Developer/amiga/tools/bin:$PATH"
+```
+
+Start a new login shell (`exec zsh -l`) and verify that `command -v vasmm68k_mot` and `command -v vlink` return paths. Restart VS Code completely if it was already running.
+
+### Command-line build
 
 From the project root:
 
 ```sh
 mkdir -p build
-vasmm68k_mot -m68000 -Fhunkexe -kick1hunks -no-opt \
-  -o build/TYO-Arvika-2026 src/main.s
+vasmm68k_mot -m68000 -Fhunk -linedebug -no-opt \
+  -o build/TYO-Arvika-2026.o src/main.s
+vlink -bamigahunk -Bstatic -kick1 \
+  -o build/TYO-Arvika-2026 build/TYO-Arvika-2026.o
 ```
 
-The result is a standalone Amiga HUNK executable; neither vlink nor the original packer is needed for this single-assembly-unit build. The five binary assets listed above must already be present in `assets/`. Do not replace them with the older, untrimmed reference assets.
+The assembler produces a relocatable HUNK object; vlink produces the executable. `-linedebug` retains source-line information for debugging, `-no-opt` preserves instruction choices, and `-kick1` targets older HUNK loader compatibility. The five binary assets listed above must already be present in `assets/`. Neither SABB nor the historical reference build is needed.
 
-### VS Code and FS-UAE
+### VS Code configuration
 
-The project uses the `Amiga: Build` task and the following launch configurations:
+The project uses the same generic tasks and launch profiles as the other restored demos. Project names and directories are isolated in `.vscode/settings.json`; emulator and firmware locations are stored in the user's global VS Code settings. No personal absolute paths need to be committed to the repository.
 
-- `FS-UAE / 2026 / A500 / KS1.3`
-- `FS-UAE / 2026 / A1000 / KS1.2`
+Example project settings:
 
-The configurations refer to local settings `amiga-assembly.binDir`, `amiga.fsUaeBin` and `amiga.kickstartsDir`. Adjust these to match your installation. The tested project workflow mounts the executable directly using FS-UAE's executable-as-floppy facility. On an AmigaOS CLI, the program may instead be launched as an executable from an accessible volume.
+```jsonc
+{
+    "amiga.originalName": "TYO-Arvika-1988",
+    "amiga.refinedName": "TYO-Arvika-2026",
+    "amiga.originalDir": "original",
+    "amiga.sourceDir": "src",
+    "amiga.buildDir": "build",
+    "amiga.entryFile": "main.s",
+    "amiga-assembly.buildDir": "build"
+}
+```
 
-Press the **left mouse button** to exit. The demo waits for the Blitter, stops replay, restores the interrupt vector and display state, releases the allocated memory, closes graphics.library and returns to its caller.
+The last setting is for Amiga Assembly itself; generic tasks use `amiga.buildDir` instead. Keep both aligned if using the extension.
+
+Example **global user settings** for a macOS installation (replace `/absolute/path/to/amiga` and firmware filenames as needed):
+
+```jsonc
+{
+    "amiga.baseDir": "/absolute/path/to/amiga",
+    "amiga.copperlineBin": "emulators/Copperline.app/Contents/MacOS/copperline",
+    "amiga.copperlineCtl": "emulators/Copperline.app/Contents/MacOS/copperline-ctl",
+    "amiga.fsUaeBin": "emulators/FS-UAE.app/Contents/MacOS/fs-uae",
+    "amiga.bootstrapRom": "firmwares/amiga-boot-a1000.rom",
+    "amiga.kickstart1.2": "firmwares/kick33180.A500",
+    "amiga.kickstart1.3": "firmwares/kick34005.A500",
+    "amiga.kickstartDisk1.2": "firmwares/kickdisks/kickstart-1.2.adf"
+}
+```
+
+Paths other than `amiga.baseDir` are relative to that directory. Tasks and launches join settings explicitly, avoiding nested variable substitution. Firmware is not part of this project.
+
+### Build tasks
+
+| Task | Purpose |
+|---|---|
+| `Amiga: Prepare` | Create the configured build directory |
+| `Amiga: Assemble` | Assemble the entry source into a HUNK object, with a vasm problem matcher |
+| `Amiga: Build` | Assemble and link; default build task (`Cmd+Shift+B` on macOS) |
+| `Amiga: Clean` | Remove the generated object and executable |
+| `Amiga: ADF Original` | Wrap the preserved original executable in a bootable ADF without rebuilding it |
+| `Amiga: ADF Refined` | Build and wrap the modern executable in a bootable ADF |
+
+ADF generation uses Copperline's `copperline-ctl exe2adf` tool. For example, after building:
+
+```sh
+copperline-ctl exe2adf build/TYO-Arvika-2026 --boot \
+  --out build/TYO-Arvika-2026.adf
+```
+
+Here `copperline-ctl` must be on PATH or invoked using its full path. The VS Code tasks use the configured tool location. Generated ADFs contain the demo, not Kickstart. They are separate from the permanent firmware disks and can be regenerated as needed. The current Clean task removes the object and executable only; generated ADFs may be deleted separately.
+
+### Launch profiles
+
+| Emulator | Version | Machine | Kickstart | Start method |
+|---|---|---|---|---|
+| FS-UAE | Original | A1000 | 1.2 | Executable as floppy |
+| FS-UAE | Refined | A1000 | 1.2 | Executable as floppy |
+| FS-UAE | Refined | A500 | 1.3 | Executable as floppy |
+| Copperline | Original | A1000 | 1.2 | Bootstrap + Kickstart disk + demo ADF |
+| Copperline | Refined | A1000 | 1.2 | Bootstrap + Kickstart disk + demo ADF |
+| Copperline | Refined | A500 | 1.3 | Bootable demo ADF (PAL) |
+| Copperline | Refined | A500 | 1.3 | Amiga Assembly debug adapter |
+
+The profile naming convention is `Emulator / Original or Refined / Machine / KS version [/ Debug]`. Refined runs build automatically through `preLaunchTask`; ADF runs use the corresponding ADF task. Original runs never assemble or modify the preserved executable.
+
+Normal runs use the separately installed emulators and generic `node-terminal` launch profiles. The optional `amiga-assembly` debug profile uses `emulatorBin` and `copperlineAdapter` to locate Copperline and `copperline-ctl`, and points to the linked executable with line-debug information. The debug profile is a separate workflow, not a prerequisite for building or testing. Its successful operation has not yet been confirmed in the latest configuration.
+
+For Copperline A1000 profiles, select 512 KiB Chip RAM (`--chip 512K`). After the bootstrap loads Kickstart and the Workbench disk prompt appears, press `Cmd+D` to select the next disk in the playlist. The initial bootstrap delay is normal. The preserved Arvika executable currently fails in this Copperline configuration; the refined version works.
+
+### Copperline: use ADF boot for normal runs
+
+Testing Copperline 1.2, 1.3 and 1.4 revealed a reproducible difference between direct executable launch and floppy boot. On an A500 with Kickstart 1.3 and PAL selected, `--run` produces faster music (estimated around 20%), a brighter sound and less smooth animation than FS-UAE. Booting the same linked executable from an ADF generated by `exe2adf` produces the expected music and graphics, as confirmed by the developer.
+
+The performance overlay during the affected direct run reported approximately 49–50 fps, normal emulation speed and no audio buffer underruns or slips. The underlying cause is not established; the observations do not prove an emulator defect or a fault in the demo.
+
+The preferred normal Copperline A500 profile therefore boots the ADF instead of using `--run`:
+
+```jsonc
+{
+    "name": "Copperline / Refined / A500 / KS1.3",
+    "type": "node-terminal",
+    "request": "launch",
+    "command": "\"${config:amiga.baseDir}/${config:amiga.copperlineBin}\" --factory --model A500 --video PAL --floppy-speed 0 \"${config:amiga.baseDir}/${config:amiga.kickstart1.3}\" \"${workspaceFolder}/${config:amiga.buildDir}/${config:amiga.refinedName}.adf\"",
+    "preLaunchTask": "Amiga: ADF Refined"
+}
+```
+
+`--floppy-speed 0` is an optional attempt to shorten loading time; remove it if disk timing causes problems. Correct ADF playback was confirmed before this optional acceleration was tested. Direct launch remains useful for reproducing the observed discrepancy and for debugging, but should not be the reference for audiovisual timing until the discrepancy is understood.
+
+Copperline is used for development and hardware analysis; FS-UAE provides a second emulation engine for compatibility checks. Neither replaces testing on real hardware.
+
+Press the **left mouse button** to exit the refined demo. It waits for the Blitter, stops replay, restores the interrupt vector and display state, releases allocated memory, closes graphics.library and returns to its caller.
 
 ## Preserving the original
 
@@ -229,15 +334,27 @@ The restoration recipe is tied to the verified IRA listing. It is not a general-
 | v0.6 | Relocatable executable, dynamic Chip RAM and direct HUNK build |
 | v0.7 | Left-mouse-button exit, replay shutdown and OS restoration |
 | v0.8 | Separate memory sections and purpose-oriented source comments |
-| v1.0 candidate | Consolidated historical and technical documentation; working v0.8 code retained |
+| v1.0 candidate | Consolidated documentation, generic vasm/vlink build and shared emulator launch profiles; working v0.8 demo code retained |
 
 ## Compatibility and release status
 
-The original executable was successfully launched in FS-UAE. The developer confirmed the restored v0.4 compatibility fix on A500/Kickstart 1.3 and subsequently reported that v0.6, v0.7 and v0.8 worked. Detailed per-configuration test results were not recorded for every revision.
+The original executable was successfully launched in FS-UAE. The developer confirmed the restored v0.4 compatibility fix on A500/Kickstart 1.3 and subsequently reported that v0.6, v0.7 and v0.8 worked. The newer generic vasm/vlink build was also confirmed working.
+
+| Configuration | Reported result |
+|---|---|
+| FS-UAE, original, A1000/KS1.2 | Works |
+| FS-UAE, refined | Reference for expected audiovisual behaviour |
+| Copperline, original, A1000/KS1.2, 512 KiB | Software error |
+| Copperline, refined, A1000/KS1.2, 512 KiB | Works |
+| Copperline 1.4, refined, A500/KS1.3, direct launch | Runs, but audiovisual timing/character differs |
+| Copperline 1.4, refined, A500/KS1.3, ADF boot | Works; matches expected sound and graphics |
+| Integrated Copperline debug | Adapter path correction proposed; final retest not recorded |
+
+Detailed per-configuration results are not available for every earlier revision.
 
 The modern source is intended for classic 68000/OCS operation. Before declaring wider compatibility, test A1000/KS1.2, A500/KS1.3 with and without Fast RAM, repeated CLI launch/exit, and real hardware where available. Later 68010+ systems need particular attention to VBR relocation; 68020+ cache behaviour and timing are not yet validated. The legacy replay contains self-modifying code. Workbench startup messages are not implemented, audio.device channels are not reserved, and Copper updates are single-buffered. This is still a classic direct-hardware demo, not a fully multitasking-safe application.
 
-No new emulator test or source changes accompany this README. It documents the developer-confirmed working v0.8 baseline as a v1.0 candidate, not an independently certified cross-model release.
+This README documents the developer-confirmed working v0.8 baseline and subsequent build and emulator configuration changes. No demo source changes or new emulator tests accompany this documentation update. The latest local VS Code files were not supplied for inspection; the configuration descriptions reflect the agreed setup and reported tests, not an audit of those local files.
 
 ## Further reading
 
@@ -245,6 +362,9 @@ No new emulator test or source changes accompany this README. It documents the d
 - [vasm documentation](https://sun.hasenbraten.de/vasm/)
 - [IRA disassembler](https://github.com/AgileEhsan/ira-m68k-reassembler)
 - [FS-UAE](https://fs-uae.net/)
+- [Copperline](https://copperline.dev/)
+- [Amiga Assembly for VS Code](https://github.com/prb28/vscode-amiga-assembly)
+- [vlink](https://sun.hasenbraten.de/vlink/)
 
 ## Acknowledgements and preservation note
 
