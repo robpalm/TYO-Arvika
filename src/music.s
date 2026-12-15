@@ -21,9 +21,9 @@ music_init:
 ; Install the level 3 interrupt replay hook.
 	BSR.W	music_init_samples
 	MOVE.W  INTENAR,D0
-        ANDI.W  #$4000,D0
+        ANDI.W  #$4040,D0
         MOVE.W  D0,saved_music_master
-        MOVE.W  #$4000,INTENA
+        MOVE.W  #$4040,INTENA
 	MOVE.L	AUTO_INT3,old_level3_vector
 	MOVE.L	#music_interrupt,AUTO_INT3
 	MOVE.W	#$c000,INTENA

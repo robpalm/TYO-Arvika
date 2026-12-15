@@ -1,7 +1,7 @@
 {
     // Demo configuration
-    "amiga.originalName": "TYO-Arvika-1988",
-    "amiga.refinedName": "TYO-Arvika-2026",
+    "amiga.originalName": "TYO-Arvika-Demo2-1988",
+    "amiga.refinedName": "TYO-Arvika-Demo2-2026",
     // Project directories
     "amiga.originalDir": "original",
     "amiga.sourceDir": "src",
