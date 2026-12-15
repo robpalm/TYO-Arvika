@@ -1,8 +1,17 @@
+# macOS metadata
 .DS_Store
+._*
+__MACOSX/
+
+# Python cache
 __pycache__/
 *.py[cod]
 
-*.bin
+# Generated build outputs
+/build/
 *.o
 
-build/**
+# Optional local emulator workspace
+/uae/
+
+# Do not ignore *.bin: assets/ and analysis/ contain required binary data.
