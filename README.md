@@ -8,58 +8,44 @@
 
 ![Platform](https://img.shields.io/badge/platform-Amiga%20OCS-44546a) ![CPU](https://img.shields.io/badge/CPU-Motorola%2068000-44546a) ![Language](https://img.shields.io/badge/language-68k%20assembly-44546a)
 
-## The original — 1988
+![The Young Ones logo and scroller](assets/preview/refined-demo.png)
 
-**Vortex 42 Party Demo 2** is a demo by **The Young Ones (TYO)**, created at the Vortex 42 Computer Meeting in Arvika, Sweden, held on 13–15 May 1988. It was known as **TYO-Arvika** during the restoration. The historical title is now used here to distinguish it from the other TYO productions at the same event. Its moving Copper-driven logo, proportional bitmap scroller and four-channel sampled music are characteristic of the early Amiga demoscene: hardware tricks, compact assembly and a great deal of experimentation.
+*Refined running from ADF in Copperline 1.4.0, A500 / Kickstart 1.3 / PAL.*
 
-### Historical context
+## Historical Background
 
-The [Demozoo party archive](https://demozoo.org/parties/29/) lists three productions involving The Young Ones at the meeting:
+The Young Ones made this demo at the [Vortex 42 Computer Meeting](https://demozoo.org/parties/29/) in Arvika, Sweden, held on 13–15 May 1988. [Demozoo](https://demozoo.org/productions/1323/) catalogs the release on 15 May. Both TYO party demos later appeared on Digitech's [Arvika Demodisk](https://demozoo.org/productions/1318/), dated 16 May. The [Whittaker Music-Mix](https://demozoo.org/productions/208802/) was a separate production by Defjam and The Young Ones.
 
-| Production | Group | Restoration status |
-|---|---|---|
-| Vortex 42 Party Demo 1 | The Young Ones | Planned |
-| [Vortex 42 Party Demo 2](https://demozoo.org/productions/1323/) | The Young Ones | This project |
-| Whittaker Music-Mix | Defjam & The Young Ones | Planned |
+Known as **TYO-Arvika** during restoration, this production now uses its historical title to distinguish it from Demo 1. The contemporary scrolltext follows the journey from Stockholm, a crashed source disk, a late-night Copper battle and a blown fuse.
 
-The project uses the name `TYO-Arvika-Demo2` to distinguish it from the other Arvika productions. The original and refined executables are named `TYO-Arvika-Demo2-1988` and `TYO-Arvika-Demo2-2026`. The historical analysis files retain their existing `TYO-Arvika-1988` basename.
+## The Original Production
 
-The original scrolltext is also a contemporary account of the party itself. It describes the journey from Stockholm via Örebro, a crashed source disk, a late-night struggle with a Copper list, overheated equipment, a blown fuse and the increasingly tired programmers taking turns at the keyboard.
+The demo combines a moving Copper-driven logo, a proportional bitmap scroller and four-channel sampled music. The original survives as a packed HUNK executable. The two versions kept here are independent:
 
-As the original text puts it:
+| Version | Location |
+|---|---|
+| Original | [Unchanged 1988 executable](original/TYO-Arvika-Demo2-1988) |
+| Refined | [Relocatable 68000 source](src/main.s), built as TYO-Arvika-Demo2-2026 |
 
-> fenzie is fighting with his copperlist, i don't know who's gonna win...
-
-And a little later:
-
-> good news! fenzie won the fight, as always.
-
-### Original credits
+## Original Credits
 
 The scrolltext credits **Lorien** for the graphics and **The Black Adder** for the font. **Fenzie** is explicitly associated with the Copper work. Vyvyan and Aki the Driver also contribute to the scrolltext, as does a visiting Sensei of Ninjaforce. These are historical credits and appearances, not a reconstructed full assignment of development roles.
 
 The embedded replay identifies the SoundTracker V2.0c lineage associated with Jungle Command. The original music and sample data are preserved; a definitive composer attribution has not been established here.
 
-## The restoration — 2026
+The scroll describes The Black Adder extracting music from *Sarcophaser* at the party. That passage alone does not establish that the track heard in this demo is the same one.
 
-The starting point was a 73,068-byte file named `TYO-Arvika.dms`. Despite the extension, it was not a Disk Masher System archive. It was an Amiga HUNK executable containing a SABB-packed program. The original assembly source was no longer available.
+## Original Scrolltext
 
-The restoration was carried out by Robert Palmqvist (Fenzie, The Young Ones and later DefJam), with assistance from ChatGPT, using IRA, Python, vasm, vlink, VS Code, FS-UAE and Copperline. The central goal was to preserve the original audiovisual experience, not to rewrite the demo using modern graphics algorithms.
+[Read the original scrolltext](docs/original-scrolltext.txt). Casing and paragraphs have been adjusted for reading; original spelling, asides and greetings are retained, and omitted personal names are marked. The transcript is not used by the build.
 
-### From executable to source
+> Fenzie is fighting with his Copperlist, I don't know who's gonna win...
 
-1. Identify the HUNK structure and decode the original SABB stream.
-2. Recover the 176,128-byte memory image at `$40000–$6AFFF`, with the demo entry at `$50000`.
-3. Disassemble the image with IRA and manually distinguish code, data, tables and assets.
-4. Reconstruct the fixed-address reference source and compare its bytes against the original unpacked image.
-5. Repack the reference image using the original unpacking code, recalculating the checksum and verifying the result through the decoder.
-6. Correct compatibility problems, replace fixed addresses with symbols and remove unused data while retaining the original effects.
-7. Convert to a relocatable HUNK executable, allocate display memory dynamically and remove SABB from the normal build.
-8. Add controlled exit, restore the operating system and separate CPU-only memory from DMA-visible assets.
+And a little later:
 
-The historical reference and the modern source are deliberately different things. Byte identity is a property of the reference restoration, not a requirement for the modern executable.
+> Good news! Fenzie won the fight, as always.
 
-## What the demo does
+## Technical Overview
 
 ### Copper-driven logo
 
@@ -106,7 +92,7 @@ The original replay is driven by the vertical-blank interrupt. It reads song ord
 
 The restoration retains the original replay algorithm. Sample addresses are symbolic, and the sample-initialisation loop is limited to the eight used instruments rather than writing through unused zero-valued pointers.
 
-## Memory architecture
+### Memory architecture
 
 Chip RAM can be accessed by the CPU and the custom-chip DMA engines. Fast RAM is accessible to the CPU but not to OCS graphics and audio DMA. Keeping CPU-only code and data out of Chip RAM when possible reduces contention for the shared memory bus.
 
@@ -132,7 +118,7 @@ The modern executable uses four HUNK sections:
 
 `CODE`, `DATA` and `BSS` can be loaded into Fast RAM when the system has suitable memory available. The Copper template is CPU-only data; the Copper executes its generated copy in allocated Chip RAM.
 
-### DMA-visible memory budget
+#### DMA-visible memory budget
 
 | Resource | Bytes |
 |---|---:|
@@ -147,7 +133,67 @@ This excludes CPU-only sections, operating-system memory and allocator overhead.
 
 The original hardcoded addresses `$70000` and `$7A000` have been replaced by dynamically derived pointers. Both high and low words of the bitplane addresses are generated for Copper, so the buffers no longer need to occupy a particular 64 KiB address range.
 
-## Project layout
+## Restoration Journey
+
+The starting point was a 73,068-byte file named `TYO-Arvika.dms`. Despite the extension, it was not a Disk Masher System archive. It was an Amiga HUNK executable containing a SABB-packed program. The original assembly source was no longer available.
+
+The restoration was carried out by Robert Palmqvist (Fenzie, The Young Ones and later DefJam), with assistance from ChatGPT, using IRA, Python, vasm, vlink, VS Code, FS-UAE and Copperline. The central goal was to preserve the original audiovisual experience, not to rewrite the demo using modern graphics algorithms.
+
+### From executable to source
+
+1. Identify the HUNK structure and decode the original SABB stream.
+2. Recover the 176,128-byte memory image at `$40000–$6AFFF`, with the demo entry at `$50000`.
+3. Disassemble the image with IRA and manually distinguish code, data, tables and assets.
+4. Reconstruct the fixed-address reference source and compare its bytes against the original unpacked image.
+5. Repack the reference image using the original unpacking code, recalculating the checksum and verifying the result through the decoder.
+6. Correct compatibility problems, replace fixed addresses with symbols and remove unused data while retaining the original effects.
+7. Convert to a relocatable HUNK executable, allocate display memory dynamically and remove SABB from the normal build.
+8. Add controlled exit, restore the operating system and separate CPU-only memory from DMA-visible assets.
+
+The historical reference and the modern source are deliberately different things. Byte identity is a property of the reference restoration, not a requirement for the modern executable.
+
+### A latent bug, uncovered 38 years later
+
+In December 2026, testing Copperline 1.2, 1.3 and 1.4 revealed that music played approximately 20% faster when the restored demo was launched with `--run` than when booted from an ADF. The investigation is documented in [Copperline issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155).
+
+**LinuxJedi**, the Copperline developer, traced the discrepancy to a difference in the interrupt state left by Kickstart 1.3. Ordinary floppy reads use the Blitter for MFM decoding and leave its completion interrupt disabled once the queued work is finished. Direct loading from a host-backed volume can leave that interrupt enabled. Since Blitter and vertical blank share interrupt level 3, the old replay hook could count the same VBlank twice. The replay then advanced a music row after five frames instead of six, explaining the measured 20% tempo increase.
+
+The correction is deliberately small: in `music_init`, two masks change from `$4000` to `$4040`, saving and disabling the Blitter interrupt as well as the master interrupt during installation. The existing shutdown routine restores the saved state; the Blitter DMA itself remains available. LinuxJedi verified the correction in both executable and ADF launch paths. The fix is already present in the refined source; the historical executable is untouched.
+
+The original report also mentioned apparently less smooth graphics and brighter sound. LinuxJedi compared 320 consecutive rendered frames and found them byte-identical between the two launch methods; the audio filter state was also identical. The incorrect music tempo may have influenced the subjective impression of the animation and sound. No separate graphics or filter defect was established.
+
+### Version history
+
+| Version | Milestone |
+|---|---|
+| 1988 | Original party demo by The Young Ones |
+| v0.1–0.2 | Initial binary investigation, unpacking and reconstruction experiments |
+| v0.3 | Structured fixed-address reference, checked against the original image |
+| v0.4 | Replace hardcoded graphics.library base with the opened library pointer; compatibility fixes |
+| v0.5 | Clean unused data; extract and symbolically address graphics and samples |
+| v0.6 | Relocatable executable, dynamic Chip RAM and direct HUNK build |
+| v0.7 | Left-mouse-button exit, replay shutdown and OS restoration |
+| v0.8 | Separate memory sections and purpose-oriented source comments |
+| v1.0 | Consolidated documentation, generic vasm/vlink build and shared emulator launch profiles; working v0.8 demo code retained |
+| v1.0.1 | Correct duplicate VBlank ticks by preserving and masking Blitter interrupts; correction present in source and binary patch verified by LinuxJedi. Audit and cleanup of assets, tools and documentation. |
+
+## Recovered Assets
+
+All five files must be committed alongside the modern source; this cleaned copy includes them. They are input data, not generated object files, and must not be excluded by a global `*.bin` ignore rule.
+
+| File | Bytes | Source address in the original image |
+|---|---:|---|
+| `patterns.bin` | 7,200 | `$40C3C–$4285B` |
+| `music-samples.bin` | 41,100 | `$4285C–$4C8E7` |
+| `logo-planes.bin` | 4,920 | `$60000–$61337` |
+| `font-planes.bin` | 27,360 | `$64000–$6AADF` |
+| `scrolltext-region.bin` | 32,768 | `$58000–$5FFFF` |
+
+The scrolltext asset intentionally retains its complete original region, including the uppercase `A` wrap marker and trailing bytes. The modern code uses the same marker. The older large asset regions (`font-region.bin`, `prefix.bin`, `graphics-gap.bin`, `workspace-and-data.bin` and `samples-and-tail.bin`) are not included in the modern build. They can all be reconstructed exactly by `restore-source.py` from the preserved image and recipe. PNGs are human-readable previews, not build dependencies.
+
+If a binary asset is missing, run `python3 tools/extract-assets.py` to recreate it from the verified unpacked image. This tool verifies existing assets and refuses to overwrite a modified asset.
+
+## Project Structure
 
 ```text
 .vscode/                      Shared VS Code configuration
@@ -168,7 +214,7 @@ assets/                       Binary resources used by modern src/
   font-planes.bin
   scrolltext-region.bin
   preview/                    Logo and font PNGs (combined and individual planes)
-src/                          Modern, relocatable source
+src/                          Refined, relocatable source
   main.s                      Entry and HUNK section layout
   hardware.i                  Hardware registers and library offsets
   demo.s                      Main loop and lifecycle
@@ -205,27 +251,12 @@ build/                        Generated on demand; excluded from Git
   TYO-Arvika-Demo2-1988.adf         Optional original boot disk
   TYO-Arvika-Demo2-2026.adf         Optional refined boot disk
   restored-original/          Optional generated v0.3 reference and assets
+docs/                         Reading edition of the original scrolltext
 README.md
 .gitignore
 ```
 
-### Required binary assets
-
-All five files must be committed alongside the modern source; this cleaned copy includes them. They are input data, not generated object files, and must not be excluded by a global `*.bin` ignore rule.
-
-| File | Bytes | Source address in the original image |
-|---|---:|---|
-| `patterns.bin` | 7,200 | `$40C3C–$4285B` |
-| `music-samples.bin` | 41,100 | `$4285C–$4C8E7` |
-| `logo-planes.bin` | 4,920 | `$60000–$61337` |
-| `font-planes.bin` | 27,360 | `$64000–$6AADF` |
-| `scrolltext-region.bin` | 32,768 | `$58000–$5FFFF` |
-
-The scrolltext asset intentionally retains its complete original region, including the uppercase `A` wrap marker and trailing bytes. The modern code uses the same marker. The older large asset regions (`font-region.bin`, `prefix.bin`, `graphics-gap.bin`, `workspace-and-data.bin` and `samples-and-tail.bin`) are not included in the modern build. They can all be reconstructed exactly by `restore-source.py` from the preserved image and recipe. PNGs are human-readable previews, not build dependencies.
-
-If a binary asset is missing, run `python3 tools/extract-assets.py` to recreate it from the verified unpacked image. This tool verifies existing assets and refuses to overwrite a modified asset.
-
-## Building and running
+## Build & Run
 
 ### Requirements
 
@@ -255,7 +286,7 @@ vlink -bamigahunk -Bstatic -kick1 \
   -o build/TYO-Arvika-Demo2-2026 build/TYO-Arvika-Demo2-2026.o
 ```
 
-The assembler produces a relocatable HUNK object; vlink produces the executable. `-linedebug` retains source-line information for debugging, `-no-opt` preserves instruction choices, and `-kick1` targets older HUNK loader compatibility. The five binary assets listed above must already be present in `assets/`. Neither SABB nor the historical reference build is needed.
+The assembler produces a relocatable HUNK object; vlink produces the executable. `-linedebug` retains source-line information for debugging, `-no-opt` preserves instruction choices, and `-kick1` is intended for older HUNK loader compatibility. The local vlink build warns that it does not recognize this option; the resulting executable was smoke-tested on Kickstart 1.3. The five binary assets listed above must already be present in `assets/`. Neither SABB nor the historical reference build is needed.
 
 ### VS Code configuration
 
@@ -334,7 +365,7 @@ For Copperline A1000 profiles, select 512 KiB Chip RAM (`--chip 512K`). After th
 
 ### Copperline: direct launch and ADF boot
 
-The current source already includes the interrupt correction described below. The fast direct executable launch (`--run`) is intended for daily development, with a separate ADF launch profile for compatibility testing and a floppy-style boot. The uploaded project configuration contains both profiles. The patched binary was independently tested by the Copperline developer; a fresh local build and run of this cleaned project still needs confirmation.
+The current source already includes the interrupt correction described below. The fast direct executable launch (`--run`) is intended for daily development, with a separate ADF launch profile for compatibility testing and a floppy-style boot. The uploaded project configuration contains both profiles. The patched binary was independently tested by the Copperline developer; a fresh build of the maintained source was subsequently smoke-tested through both A500 start paths.
 
 The two A500 run profiles in `launch.json` select PAL and use the same refined executable: the direct profile uses `--run` and `Amiga: Build`; the ADF profile uses `Amiga: ADF Refined` and boots the generated disk. Both enable the performance overlay and use `--floppy-speed 0`. Keep both profiles for independent launch-path testing.
 
@@ -342,19 +373,27 @@ Copperline is used for development and hardware analysis; FS-UAE provides a seco
 
 Press the **left mouse button** to exit the refined demo. It waits for the Blitter, stops replay, restores the interrupt vector and display state, releases allocated memory, closes graphics.library and returns to its caller.
 
-## A latent bug, uncovered 38 years later
+## Compatibility & Validation
 
-In December 2026, testing Copperline 1.2, 1.3 and 1.4 revealed that music played approximately 20% faster when the restored demo was launched with `--run` than when booted from an ADF. The investigation is documented in [Copperline issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155).
+The original executable was successfully launched in FS-UAE. The developer confirmed the restored v0.4 compatibility fix on A500/Kickstart 1.3 and subsequently reported that v0.6, v0.7 and v0.8 worked. The newer generic vasm/vlink build was also confirmed working.
 
-**LinuxJedi**, the Copperline developer, traced the discrepancy to a difference in the interrupt state left by Kickstart 1.3. Ordinary floppy reads use the Blitter for MFM decoding and leave its completion interrupt disabled once the queued work is finished. Direct loading from a host-backed volume can leave that interrupt enabled. Since Blitter and vertical blank share interrupt level 3, the old replay hook could count the same VBlank twice. The replay then advanced a music row after five frames instead of six, explaining the measured 20% tempo increase.
+| Configuration | Reported result |
+|---|---|
+| FS-UAE, original, A1000/KS1.2 | Works |
+| FS-UAE, refined | Reference for expected audiovisual behaviour |
+| Copperline, original, A1000/KS1.2, 512 KiB | Software error |
+| Copperline, refined, A1000/KS1.2, 512 KiB | Works |
+| Copperline 1.2–1.4, refined, A500/KS1.3, direct launch before fix | Music approximately 20% too fast |
+| Copperline, refined, patched executable and ADF | Correct music tempo and interrupt restoration, independently verified by LinuxJedi |
+| Copperline 1.4, refined, A500/KS1.3, ADF boot | Works; matches expected sound and graphics |
+| Copperline 1.4.0, fresh build, A500/KS1.3 PAL, direct and ADF | Both reached the animated logo and scroller; this smoke test did not remeasure music tempo |
+| Integrated Copperline debug | Adapter path correction proposed; final retest not recorded |
 
-The correction is deliberately small: in `music_init`, two masks change from `$4000` to `$4040`, saving and disabling the Blitter interrupt as well as the master interrupt during installation. The existing shutdown routine restores the saved state; the Blitter DMA itself remains available. LinuxJedi verified the correction in both executable and ADF launch paths. The fix is already present in the refined source; the historical executable is untouched.
+Detailed per-configuration results are not available for every earlier revision.
 
-The original report also mentioned apparently less smooth graphics and brighter sound. LinuxJedi compared 320 consecutive rendered frames and found them byte-identical between the two launch methods; the audio filter state was also identical. The incorrect music tempo may have influenced the subjective impression of the animation and sound. No separate graphics or filter defect was established.
+The modern source is intended for classic 68000/OCS operation. Before declaring wider compatibility, test A1000/KS1.2, A500/KS1.3 with and without Fast RAM, repeated CLI launch/exit, and real hardware where available. Later 68010+ systems need particular attention to VBR relocation; 68020+ cache behaviour and timing are not yet validated. The legacy replay contains self-modifying code. Workbench startup messages are not implemented, audio.device channels are not reserved, and Copper updates are single-buffered. This is still a classic direct-hardware demo, not a fully multitasking-safe application.
 
-What looked like an emulator bug was therefore a latent assumption in the original 1988 replay, exposed by a modern way of loading the program 38 years later. Many thanks to **LinuxJedi** for the remarkably thorough investigation and for testing the minimal fix. It is a wonderful example of how modern emulation can help us understand and preserve old software.
-
-## Preserving the original
+## Preservation & Checksums
 
 Keep the original file unchanged, independently of the modern build. Its supplied binary has the following fingerprint:
 
@@ -388,43 +427,13 @@ The original executable was unpacked again during the December 2026 project audi
 
 See [tools/README.md](tools/README.md) for the complete preservation workflow.
 
-## Version history
+## Acknowledgements & References
 
-| Version | Milestone |
-|---|---|
-| 1988 | Original party demo by The Young Ones |
-| v0.1–0.2 | Initial binary investigation, unpacking and reconstruction experiments |
-| v0.3 | Structured fixed-address reference, checked against the original image |
-| v0.4 | Replace hardcoded graphics.library base with the opened library pointer; compatibility fixes |
-| v0.5 | Clean unused data; extract and symbolically address graphics and samples |
-| v0.6 | Relocatable executable, dynamic Chip RAM and direct HUNK build |
-| v0.7 | Left-mouse-button exit, replay shutdown and OS restoration |
-| v0.8 | Separate memory sections and purpose-oriented source comments |
-| v1.0 | Consolidated documentation, generic vasm/vlink build and shared emulator launch profiles; working v0.8 demo code retained |
-| v1.0.1 | Correct duplicate VBlank ticks by preserving and masking Blitter interrupts; correction present in source and binary patch verified by LinuxJedi. Audit and cleanup of assets, tools and documentation; fresh local build/retest pending. |
+Special thanks to **[LinuxJedi](https://github.com/LinuxJedi)**, the developer of Copperline, for the exceptionally thorough investigation of [issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155) and for helping uncover and resolve a latent interrupt bug 38 years after the original release.
 
-## Compatibility and release status
+Original demo, graphics, music and historical scrolltext belong to their respective creators. Restoration and documentation by Fenzie (Robert Palmqvist), with assistance from ChatGPT in 2026. No new licence is asserted here; obtain the relevant permissions before redistributing assets or applying a licence to the historical work.
 
-The original executable was successfully launched in FS-UAE. The developer confirmed the restored v0.4 compatibility fix on A500/Kickstart 1.3 and subsequently reported that v0.6, v0.7 and v0.8 worked. The newer generic vasm/vlink build was also confirmed working.
-
-| Configuration | Reported result |
-|---|---|
-| FS-UAE, original, A1000/KS1.2 | Works |
-| FS-UAE, refined | Reference for expected audiovisual behaviour |
-| Copperline, original, A1000/KS1.2, 512 KiB | Software error |
-| Copperline, refined, A1000/KS1.2, 512 KiB | Works |
-| Copperline 1.2–1.4, refined, A500/KS1.3, direct launch before fix | Music approximately 20% too fast |
-| Copperline, refined, patched executable and ADF | Correct music tempo and interrupt restoration, independently verified by LinuxJedi |
-| Copperline 1.4, refined, A500/KS1.3, ADF boot | Works; matches expected sound and graphics |
-| Integrated Copperline debug | Adapter path correction proposed; final retest not recorded |
-
-Detailed per-configuration results are not available for every earlier revision.
-
-The modern source is intended for classic 68000/OCS operation. Before declaring wider compatibility, test A1000/KS1.2, A500/KS1.3 with and without Fast RAM, repeated CLI launch/exit, and real hardware where available. Later 68010+ systems need particular attention to VBR relocation; 68020+ cache behaviour and timing are not yet validated. The legacy replay contains self-modifying code. Workbench startup messages are not implemented, audio.device channels are not reserved, and Copper updates are single-buffered. This is still a classic direct-hardware demo, not a fully multitasking-safe application.
-
-This README documents the supplied December 2026 project, including the actual six tasks and eight launch profiles and the two-mask correction already present in `music.s`. The cleanup preserves all modern assembly and VS Code configuration files unchanged, restores the missing font asset, and separates the historical reference tools from the normal build. The original executable and unpacked image were verified; the cleaned project still needs a fresh build and emulator test. No broader compatibility or successful integrated debug session is claimed.
-
-## Further reading
+### Further reading
 
 - [Amiga Hardware Reference Manual](https://amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/node0000.html)
 - [vasm documentation](https://sun.hasenbraten.de/vasm/)
@@ -433,13 +442,3 @@ This README documents the supplied December 2026 project, including the actual s
 - [Copperline](https://copperline.dev/)
 - [Amiga Assembly for VS Code](https://github.com/prb28/vscode-amiga-assembly)
 - [vlink](https://sun.hasenbraten.de/vlink/)
-
-## Acknowledgements and preservation note
-
-Special thanks to **[LinuxJedi](https://github.com/LinuxJedi)**, the developer of Copperline, for the exceptionally thorough investigation of [issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155) and for helping uncover and resolve a latent interrupt bug 38 years after the original release.
-
-Original demo, graphics, music and historical scrolltext belong to their respective creators. Restoration and documentation by Fenzie (Robert Palmqvist), with assistance from ChatGPT in 2026. No new licence is asserted here; obtain the relevant permissions before redistributing assets or applying a licence to the historical work.
-
----
-
-*From a Copper list at a Swedish copy-party in 1988 to readable, relocatable 68000 assembly in 2026. The hardware is the same. The tools are different. The demo lives on.*
